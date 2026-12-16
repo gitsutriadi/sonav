@@ -1,0 +1,23 @@
+import { HardDrive, ShieldCheck, Terminal as TerminalIcon, Globe } from 'lucide-react';
+import type { AppDefinition, AppId, RuntimeStatus } from '../core/types';
+import type { BrowserCapabilities } from '../services/capabilities';
+import { WebAppsPanel } from './WebAppsPanel';
+interface Props {
+  appId: AppId; capabilities: BrowserCapabilities | null; runtimeStatus: RuntimeStatus; runtimeMessage: string;
+  installedApps: AppDefinition[]; onStartRuntime: () => void; onInstallWebApp: (app: AppDefinition) => Promise<void>;
+  onRemoveWebApp: (id: AppId) => Promise<void>; onOpenApp: (id: AppId) => void;
+}
+export function AppContent({ appId, capabilities, runtimeStatus, runtimeMessage, installedApps, onStartRuntime, onInstallWebApp, onRemoveWebApp, onOpenApp }: Props) {
+  const webApp = installedApps.find(app => app.id === appId);
+  if (webApp?.url) {
+    if (webApp.mode === 'shortcut') return <div className="panel"><Globe size={34}/><h2>{webApp.title}</h2><p className="muted">Aplikasi ini dikonfigurasi untuk dibuka di browser eksternal.</p><a className="primary-button link-button" href={webApp.url} target="_blank" rel="noreferrer">Open website</a></div>;
+    if (webApp.mode === 'standalone') return <div className="panel"><h2>{webApp.title}</h2><p className="muted">Website dibuka di tab browser baru.</p><a className="primary-button link-button" href={webApp.url} target="_blank" rel="noreferrer">Open in browser</a></div>;
+    return <iframe className="webapp-frame" src={webApp.url} title={webApp.title} sandbox="allow-forms allow-scripts allow-downloads allow-popups" referrerPolicy="strict-origin-when-cross-origin" allow="clipboard-read; clipboard-write; fullscreen" />;
+  }
+  if (appId === 'webapps') return <WebAppsPanel apps={installedApps} onInstall={onInstallWebApp} onRemove={onRemoveWebApp} onOpen={onOpenApp}/>;
+  if (appId === 'files') return <div className="panel"><h2>Local Files</h2><p className="muted">Virtual filesystem is planned for Stage 3.</p><div className="empty-state"><HardDrive size={34}/><strong>No files yet</strong><span>Local file management is coming next.</span></div></div>;
+  if (appId === 'terminal') return <div className="panel"><div className="panel-heading"><div><h2>Development Runtime</h2><p className="muted">WebContainers · Node.js</p></div><span className={`runtime-pill ${runtimeStatus}`}>{runtimeStatus}</span></div><div className="terminal-preview"><div className="terminal-lights"><i/><i/><i/></div><p><span>sonav@local</span>:~$ node --version</p><p className="terminal-output">Runtime status: {runtimeStatus}</p><p className="terminal-output">{runtimeMessage}</p></div><button className="primary-button" onClick={onStartRuntime} disabled={runtimeStatus === 'booting' || runtimeStatus === 'ready'}><TerminalIcon size={16}/>{runtimeStatus === 'booting' ? 'Starting…' : runtimeStatus === 'ready' ? 'Runtime started' : 'Start WebContainers'}</button><p className="hint">Runtime startup is optional. Production requires cross-origin isolation, browser compatibility, and review of WebContainer API licensing.</p></div>;
+  if (appId === 'settings') return <div className="panel"><h2>System Settings</h2><p className="muted">Browser and local-storage capabilities</p><div className="settings-list"><Capability label="IndexedDB" value={capabilities?.indexedDB}/><Capability label="Origin Private File System" value={capabilities?.opfs}/><Capability label="WebAssembly" value={capabilities?.webAssembly}/><Capability label="SharedArrayBuffer" value={capabilities?.sharedArrayBuffer}/><Capability label="Cross-origin isolated" value={capabilities?.crossOriginIsolated}/><Capability label="Service Worker" value={capabilities?.serviceWorker}/></div><div className="info-note"><ShieldCheck size={17}/> SONav keeps core user data on this device.</div></div>;
+  return <div className="panel"><div className="about-logo">S</div><h2>SONav Web</h2><p className="muted">Browser-native desktop environment</p><div className="about-grid"><span>Version</span><strong>0.2.0 · Foundation</strong><span>Architecture</span><strong>Hybrid runtime</strong><span>Data policy</span><strong>Local-first</strong><span>Applications</span><strong>Built-in + Web Apps</strong></div><p className="hint">SONav is an evolving browser desktop. Some system services and runtimes are still under development.</p></div>;
+}
+function Capability({ label, value }: { label: string; value?: boolean }) { return <div className="capability-row"><span>{label}</span><strong className={value ? 'yes' : 'no'}>{value === undefined ? 'Checking…' : value ? 'Available' : 'Unavailable'}</strong></div>; }
