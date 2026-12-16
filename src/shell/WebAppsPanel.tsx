@@ -17,7 +17,7 @@ export function WebAppsPanel({ apps, onInstall, onRemove, onOpen }: Props) {
     event.preventDefault(); setError('');
     try {
       const parsed = normalizeUrl(url); const title = name.trim() || parsed.hostname.replace(/^www\./, '');
-      const id = `web:${parsed.origin}${parsed.pathname}`; setBusy(true);
+      const id = `web:${parsed.origin}${parsed.pathname}` as const; setBusy(true);
       await onInstall({ id, title, description: parsed.href, icon: 'globe', defaultWidth: 900, defaultHeight: 620, url: parsed.href, mode, isBuiltIn: false });
       setUrl(''); setName('');
     } catch (err) { setError(err instanceof Error ? err.message : 'URL tidak valid.'); } finally { setBusy(false); }
